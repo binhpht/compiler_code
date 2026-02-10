@@ -1,11 +1,14 @@
 from compiler.tokenizer import Token
 import compiler.ast as ast
 
-
 def parse(tokens: list[Token]) -> ast.Expression:
     # This keeps track of which token we're looking at.
     pos = 0
-
+    last_location = 0
+    if (tokens):
+        last_location = tokens[-1].location
+    else: 
+        last_location = None
     # 'peek()' returns the token at 'pos',
     # or a special 'end' token if we're past the end
     # of the token list.
@@ -16,7 +19,7 @@ def parse(tokens: list[Token]) -> ast.Expression:
             return tokens[pos]
         else:
             return Token(
-                location=tokens[-1].location,
+                location=last_location,
                 type="end",
                 text="",
             )
@@ -29,7 +32,7 @@ def parse(tokens: list[Token]) -> ast.Expression:
     # If 'expected' is a list, then the token must have
     # one of the texts in the list.
     def consume(expected: str | list[str] | None = None) -> Token:
-        nonlocal pos  # Python's "nonlocal" lets us modify `pos`
+        nonlocal pos, last_location  # Python's "nonlocal" lets us modify `pos`
         token = peek()
 
         if isinstance(expected, str) and token.text != expected:
@@ -40,6 +43,7 @@ def parse(tokens: list[Token]) -> ast.Expression:
             raise Exception(f'{token.location}: expected one of: {comma_separated}')
 
         pos += 1
+        last_location = token.location
         return token
 
     # ---- Parsing functions ----
@@ -95,4 +99,13 @@ def parse(tokens: list[Token]) -> ast.Expression:
         return left
 
     # ---- Entry point ----
-    return parse_expression()
+    if peek().type == "end":
+        raise Exception("Need an expression")
+
+    build_ast = parse_expression()
+
+    if peek().type != "end":
+        t = peek()
+        raise Exception(f'{t.location}: unexpected token "{t.text}"')
+
+    return build_ast
