@@ -24,3 +24,8 @@ class IfElseExpression(Expression):
     condition_expression: Expression
     then_expresison: Expression
     else_expression: Expression | None 
+
+@dataclass
+class CallExpression(Expression):
+    function: Identifier
+    arguments: list[Expression]

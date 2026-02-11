@@ -69,11 +69,27 @@ def parse(tokens: list[Token]) -> ast.Expression:
             consume("else")
             else_branch = parse_expression()
 
-        # IMPORTANT: match your AST class + field names exactly
         return ast.IfElseExpression(
             condition_expression=condition,
             then_expresison=then_branch,
             else_expression=else_branch,
+        )
+
+    def parse_call_after_identifier(function_name: ast.Identifier) -> ast.Expression:
+        consume("(")
+
+        args: list[ast.Expression] = []
+        if peek().text != ")":
+            args.append(parse_expression())
+            while peek().text == ",":
+                consume(",")
+                args.append(parse_expression())
+
+        consume(")")
+
+        return ast.CallExpression(
+            function=function_name,
+            arguments=args,
         )
 
     def parse_factor() -> ast.Expression:
@@ -90,7 +106,10 @@ def parse(tokens: list[Token]) -> ast.Expression:
         elif peek().type == "int_literal":
             return parse_int_literal()
         elif peek().type == "identifier":
-            return parse_identifier()
+            name = parse_identifier()
+            if peek().text == "(":
+                return parse_call_after_identifier(name)
+            return name
         else:
             raise Exception(
                 f'{peek().location}: expected "if", "(", an integer literal or an identifier'
