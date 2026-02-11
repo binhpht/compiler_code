@@ -29,3 +29,8 @@ class IfElseExpression(Expression):
 class CallExpression(Expression):
     function: Identifier
     arguments: list[Expression]
+
+@dataclass
+class UnaryOp(Expression):
+    op:str
+    operand: Expression
