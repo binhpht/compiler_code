@@ -18,3 +18,9 @@ class BinaryOp(Expression):
     left: Expression
     op: str
     right: Expression
+
+@dataclass
+class IfElseExpression(Expression):
+    condition_expression: Expression
+    then_expresison: Expression
+    else_expression: Expression | None 

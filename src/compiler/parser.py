@@ -1,19 +1,15 @@
 from compiler.tokenizer import Token
 import compiler.ast as ast
 
+
 def parse(tokens: list[Token]) -> ast.Expression:
-    # This keeps track of which token we're looking at.
     pos = 0
     last_location = 0
     if (tokens):
         last_location = tokens[-1].location
-    else: 
+    else:
         last_location = None
-    # 'peek()' returns the token at 'pos',
-    # or a special 'end' token if we're past the end
-    # of the token list.
-    # This way we don't have to worry about going past
-    # the end elsewhere.
+
     def peek() -> Token:
         if pos < len(tokens):
             return tokens[pos]
@@ -24,15 +20,8 @@ def parse(tokens: list[Token]) -> ast.Expression:
                 text="",
             )
 
-    # 'consume()' returns the token at 'pos'
-    # and increments 'pos' by one.
-    #
-    # If the optional parameter 'expected' is given,
-    # it checks that the token being consumed has that text.
-    # If 'expected' is a list, then the token must have
-    # one of the texts in the list.
     def consume(expected: str | list[str] | None = None) -> Token:
-        nonlocal pos, last_location  # Python's "nonlocal" lets us modify `pos`
+        nonlocal pos, last_location
         token = peek()
 
         if isinstance(expected, str) and token.text != expected:
@@ -62,22 +51,49 @@ def parse(tokens: list[Token]) -> ast.Expression:
 
     def parse_parenthesized() -> ast.Expression:
         consume("(")
-        # Recursively call the top level parsing function
-        # to parse whatever is inside the parentheses.
         expr = parse_expression()
         consume(")")
         return expr
 
+    def parse_if_expression() -> ast.Expression:
+        consume("if")
+
+        condition = parse_expression()
+
+        consume("then")
+
+        then_branch = parse_expression()
+
+        else_branch = None
+        if peek().text == "else":
+            consume("else")
+            else_branch = parse_expression()
+
+        # IMPORTANT: match your AST class + field names exactly
+        return ast.IfElseExpression(
+            condition_expression=condition,
+            then_expresison=then_branch,
+            else_expression=else_branch,
+        )
+
     def parse_factor() -> ast.Expression:
-        if peek().text == "(":
+        if peek().text == "if":
+            return parse_if_expression()
+        elif peek().text == "(":
             return parse_parenthesized()
+        elif peek().text == "true":
+            consume()
+            return ast.Literal(True)
+        elif peek().text == "false":
+            consume()
+            return ast.Literal(False)
         elif peek().type == "int_literal":
             return parse_int_literal()
         elif peek().type == "identifier":
             return parse_identifier()
         else:
             raise Exception(
-                f'{peek().location}: expected "(", an integer literal or an identifier'
+                f'{peek().location}: expected "if", "(", an integer literal or an identifier'
             )
 
     def parse_term() -> ast.Expression:
